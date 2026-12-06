@@ -336,20 +336,24 @@ export default class Agents extends View {
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
       if (collapsed) {
+        const loud = a.status === "blocked" || a.status === "done";
         return h_flex()
           .id(`ag-${a.address}`)
-          .h(26)
-          .mx(6)
-          .px(2)
-          .rounded(6)
+          .h(30)
+          .w(32)
+          .mx_auto()
+          .rounded(7)
           .flex_none()
           .items_center()
-          .gap(4)
+          .justify_center()
+          .tooltip(more ? `${a.space_name || label(a)} \u00b7 ${more}` : a.space_name || label(a))
           .when(a.focused, (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
           .on_click(() => run("pane.focus", { pane: a.pane }))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(a.focused ? t.foreground : t.muted).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
+          .child(div().relative().flex_none()
+            .child(spaceIcon(a.space, 22, t) ?? icon(a.program, 18, t.foreground))
+            .when(loud, (el) => el.child(div().absolute().top(-3).right(-3).size(9).rounded(5)
+              .border_2().border_color(t.chrome).bg(t[a.status] ?? t.dim))));
       }
       const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
@@ -492,7 +496,9 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("Nothing needs you. Finished and blocked agents show up here.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
+      .child(collapsed
+        ? v_flex().id("ag-list").flex_1().min_h(0).pt(6).gap(2).overflow_y_scroll().children(rows)
+        : v_flex().id("ag-list").flex_1().min_h(0).px(8).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
         el.child(
           h_flex()
